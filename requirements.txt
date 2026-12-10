@@ -1,0 +1,22 @@
+
+# Agent framework
+langchain
+langgraph
+langchain-groq
+
+# API
+fastapi
+uvicorn[standard]
+pydantic
+
+# Environment variables
+python-dotenv
+
+# Guardrails
+nemoguardrails
+
+# Evaluation
+ragas
+
+# Observability
+logfire
