@@ -2,7 +2,13 @@
 # Agent framework
 langchain
 langgraph
+langchain-chroma
+langchain-community
 langchain-groq
+langchain-huggingface
+langchain-text-splitters
+sentence-transformers
+pypdf
 
 # API
 fastapi
@@ -20,3 +26,6 @@ ragas
 
 # Observability
 logfire
+
+# Testing
+pytest

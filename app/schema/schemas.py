@@ -1,11 +1,13 @@
-from pydantic import BaseModel, Field
+
+from pydantic import BaseModel
+from typing import Optional
+
 
 class ChatRequest(BaseModel):
-    message: str = Field(..., description="The message to send to the chat model.")
-    session_id: str = Field(..., description="A unique identifier for the chat session.")
+    message: str
+    session_id: Optional[str] = None
 
 
 class ChatResponse(BaseModel):
     response: str
     session_id: str
-    status: str = "success"
