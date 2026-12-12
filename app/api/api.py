@@ -1,34 +1,51 @@
-
-import uuid
-
+import os
+import logging
+import logfire
+from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
+from app.agent.rag import RagService
 
-from schema.schemas import ChatRequest, ChatResponse
-from agent.rag import call_agent
+load_dotenv()
 
+# 1. Configure Logfire and standard Python logging
+logfire.configure(
+    send_to_logfire=True,
+    token=os.getenv("LOGFIRE_API_KEY"),
+)
+
+logging.basicConfig(
+    level=logging.INFO,
+    handlers=[logfire.LogfireLoggingHandler()],
+)
+logger = logging.getLogger(__name__)
 
 app = FastAPI()
+logfire.instrument_fastapi(app)
 
+# 2. Initialize RagService ONCE at startup (not inside the endpoint)
+rag_service = RagService()
 
-@app.post("/chat", response_model=ChatResponse)
-def chat(request: ChatRequest) -> ChatResponse:
+class QueryRequest(BaseModel):
+    query: str
+    top_k: int = 3
 
-    session_id = getattr(request, "session_id", None) or str(uuid.uuid4())
+@app.get("/")
+def read_root():
+    return {"message": "root running"}
 
+@app.post("/chat/rag")
+async def chat_rag(payload: QueryRequest):
     try:
-
-        reply = call_agent(request.message)
-
-        return ChatResponse(
-            response=reply,
-            session_id=session_id
+        logger.info(f"Incoming /chat/rag request: {payload.query}")
+        answer = await rag_service.query_documents(
+            payload.query,
+            top_k=payload.top_k
         )
+        return {"query": payload.query, "answer": answer}
 
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
     except Exception as exc:
-
-        print(f"Agent error: {exc}")
-
-        raise HTTPException(
-            status_code=500,
-            detail="Agent error"
-        ) from exc
+        logger.exception("RAG pipeline failed")
+        raise HTTPException(status_code=500, detail=f"RAG error: {exc}")

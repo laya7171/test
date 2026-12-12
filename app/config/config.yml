@@ -1,15 +1,14 @@
 models:
   - type: main
     engine: openai
-    model: llama-3.3-70b-versatile
-    api_key_env_var: GROQ_API_KEY
+    model: openai/gpt-oss-120b
     parameters:
-      base_url: https://api.groq.com/openai/v1
-      temperature: 0
+      base_url: https://groq.com
+      api_key: $GROQ_API_KEY
 
-rails:
-  input:
-    flows: []
-
-  output:
-    flows: []
+  - type: self_check_input
+    engine: openai
+    model: llama-3.1-8b-instant
+    parameters:
+      base_url: https://groq.com
+      api_key: $GROQ_API_KEY
