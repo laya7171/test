@@ -5,6 +5,21 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from app.agent.rag import RagService
+from contextlib import asynccontextmanager
+from app.memory.db_memory import RdbmsMemoryService
+
+db_memory = RdbmsMemoryService()
+rag_service = RagService()
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Startup: Initialize the database connection pool
+    await db_memory.init_db()
+    yield
+    # Shutdown: Close the database connection pool
+    await db_memory.close_db()
+
+app = FastAPI(lifespan=lifespan)
 
 load_dotenv()
 
@@ -29,6 +44,7 @@ rag_service = RagService()
 class QueryRequest(BaseModel):
     query: str
     top_k: int = 3
+    user_id: str
 
 @app.get("/")
 def read_root():
@@ -40,7 +56,7 @@ async def chat_rag(payload: QueryRequest):
         logger.info(f"Incoming /chat/rag request: {payload.query}")
         answer = await rag_service.query_documents(
             payload.query,
-            top_k=payload.top_k
+            user_id=payload.user_id
         )
         return {"query": payload.query, "answer": answer}
 
