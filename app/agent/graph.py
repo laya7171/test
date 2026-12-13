@@ -8,9 +8,6 @@ load_dotenv()
 
 import logfire
 
-# Connect Logfire to your project
-logfire.configure()
-
 from langchain.agents import create_agent
 from langchain_groq import ChatGroq
 from langchain.tools import tool

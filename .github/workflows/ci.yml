@@ -22,3 +22,17 @@ jobs:
 
       - name: Run unit and RAG tests
         run: python -m pytest -q tests
+
+      - name: Validate Caddyfile syntax
+        run: |
+          docker run --rm -v "$PWD/Caddyfile:/etc/caddy/Caddyfile" \
+            caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+
+      - name: Wait for API to boot and run Caddy gateway tests
+        run: |
+          pip install pytest httpx
+          for i in {1..15}; do
+            if curl -s http://localhost/ > /dev/null; then break; fi
+            sleep 2
+          done
+          pytest tests/test_caddy.py -v
