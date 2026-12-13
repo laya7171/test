@@ -1,10 +1,6 @@
-import os
-import asyncio
 import logging
-from pyexpat.errors import messages
 import re
 from dotenv import load_dotenv
-from pypdf import PdfReader
 import chromadb
 import logfire
 from app.config.rails import create_guardrails
@@ -20,7 +16,31 @@ class RagService:
         self.collection = self.chroma_client.get_or_create_collection(name="my_collection")
         self.memory = RdbmsMemoryService()
 
-    # ... keep load_pdf, chunk_pages, and ingest_chunks as they are ...
+    def chunk_pages(
+        self,
+        pages: list[dict[str, str | int]],
+        chunk_size: int = 1000,
+        overlap: int = 200,
+    ) -> list[dict[str, str | int]]:
+        if chunk_size <= 0:
+            raise ValueError("chunk_size must be greater than zero.")
+        if overlap < 0 or overlap >= chunk_size:
+            raise ValueError("overlap must be between zero and chunk_size - 1.")
+
+        stride = chunk_size - overlap
+        chunks = []
+        for page in pages:
+            text = page.get("text")
+            page_number = page.get("page")
+            if not isinstance(text, str) or not isinstance(page_number, int):
+                raise ValueError("Each page must contain text and an integer page number.")
+
+            for start in range(0, len(text), stride):
+                chunk_text = text[start : start + chunk_size]
+                if chunk_text:
+                    chunks.append({"text": chunk_text, "page": page_number})
+
+        return chunks
 
     async def query_documents(self, query: str, top_k: int = 3, user_id: str = "default") -> str:
         """Query the ingested documents and return a response based on the context."""
@@ -55,16 +75,3 @@ class RagService:
     ).strip()
         await self.memory.add_turn(user_id=user_id, user_msg=query, clean_answer=clean_answer)
         return clean_answer
-
-async def main():
-    rag = RagService()
-    pages = rag.load_pdf("sample.pdf")
-    chunks = rag.chunk_pages(pages, chunk_size=1000, overlap=200)
-    rag.ingest_chunks(chunks, doc_prefix="sample_pdf")
-
-    # Call rag.query_documents(), NOT self.rails.generate_query()
-    answer = await rag.query_documents("Summarize the key points.")
-    print(answer)
-
-if __name__ == "__main__":
-    asyncio.run(main())
