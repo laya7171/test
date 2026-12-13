@@ -1,6 +1,5 @@
 import socket
 import httpx
-import pytest
 
 
 CADDY_URL = "http://localhost"
